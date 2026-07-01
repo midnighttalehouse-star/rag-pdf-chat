@@ -9,5 +9,5 @@ chroma/
 # PyInstaller build output
 build/
 dist/
-*.spec
+RAG-PDF-Chat.spec
 testdata/

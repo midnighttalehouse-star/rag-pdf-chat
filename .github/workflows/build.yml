@@ -45,13 +45,8 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
-      - name: Build (Windows)
-        if: runner.os == 'Windows'
-        run: nicegui-pack --name "RAG-PDF-Chat" --onefile --windowed --noconfirm main.py
-
-      - name: Build (macOS)
-        if: runner.os == 'macOS'
-        run: nicegui-pack --name "RAG-PDF-Chat" --windowed --noconfirm main.py
+      - name: Build
+        run: pyinstaller build.spec --noconfirm
 
       - name: Zip macOS .app
         if: runner.os == 'macOS'
