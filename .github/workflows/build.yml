@@ -1,0 +1,75 @@
+name: Build desktop apps
+
+# Builds the Windows .exe and macOS .app whenever you push a version tag
+# (e.g. `git tag v1.0.0 && git push origin v1.0.0`), then attaches both to a
+# GitHub Release so anyone can download and run them. You can also trigger it
+# manually from the Actions tab (workflow_dispatch) to get build artifacts
+# without cutting a release.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact_name: RAG-PDF-Chat-Windows
+            build_path: dist/RAG-PDF-Chat.exe
+            asset_name: RAG-PDF-Chat-Windows.exe
+          - os: macos-latest
+            artifact_name: RAG-PDF-Chat-macOS
+            build_path: dist/RAG-PDF-Chat.app
+            asset_name: RAG-PDF-Chat-macOS.zip
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: nicegui-pack --name "RAG-PDF-Chat" --onefile --windowed --noconfirm main.py
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: nicegui-pack --name "RAG-PDF-Chat" --windowed --noconfirm main.py
+
+      - name: Zip macOS .app
+        if: runner.os == 'macOS'
+        run: |
+          cd dist
+          zip -r -y RAG-PDF-Chat-macOS.zip RAG-PDF-Chat.app
+          cd ..
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            ${{ runner.os == 'Windows' && 'dist/RAG-PDF-Chat.exe' || 'dist/RAG-PDF-Chat-macOS.zip' }}
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ runner.os == 'Windows' && 'dist/RAG-PDF-Chat.exe' || 'dist/RAG-PDF-Chat-macOS.zip' }}
